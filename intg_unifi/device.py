@@ -1,6 +1,8 @@
 """UniFi device - Proper session-based authentication like Home Assistant aiounifi."""
+import asyncio
 import logging
 import ssl
+import time
 from http import cookies
 from typing import Any
 
@@ -10,6 +12,8 @@ from ucapi_framework import DeviceEvents, PollingDevice
 from intg_unifi.config import UniFiConfig
 
 _LOG = logging.getLogger(__name__)
+
+_RETRY_MIN, _RETRY_MAX = 30, 900
 
 # Patch for UniFi OS partitioned cookie support (required for modern UniFi OS)
 if "partitioned" not in cookies.Morsel._reserved:
@@ -57,6 +61,10 @@ class UniFiDevice(PollingDevice):
 
         # Auth mode
         self._use_api_key = bool(device_config.api_key)
+
+        self._connect_lock = asyncio.Lock()
+        self._retry_at = 0.0
+        self._retry_delay = _RETRY_MIN
 
     @property
     def identifier(self) -> str:
@@ -115,6 +123,15 @@ class UniFiDevice(PollingDevice):
     @property
     def gateway(self) -> dict[str, Any] | None:
         return self._gateway_device
+
+    async def connect(self) -> bool:
+        async with self._connect_lock:
+            connected = await super().connect()
+            if not connected and self._poll_task is None:
+                self._retry_at = time.monotonic() + _RETRY_MIN
+                self._stop_polling.clear()
+                self._poll_task = asyncio.create_task(self._poll_loop())
+            return connected
 
     async def establish_connection(self) -> None:
         """Connect to UniFi Console."""
@@ -480,23 +497,29 @@ class UniFiDevice(PollingDevice):
     async def disconnect(self) -> None:
         """Disconnect from UniFi Console and stop polling."""
         _LOG.info("[%s] Disconnecting", self.log_id)
-        await super().disconnect()
-        if self._session:
-            await self._session.close()
-            self._session = None
-        self._is_connected = False
-        self._auth_headers = {}
-        self.events.emit(DeviceEvents.DISCONNECTED, self.identifier)
+        async with self._connect_lock:
+            await super().disconnect()
+            if self._session:
+                await self._session.close()
+                self._session = None
+            self._is_connected = False
+            self._auth_headers = {}
+            self.events.emit(DeviceEvents.DISCONNECTED, self.identifier)
 
     async def poll_device(self) -> None:
         """Poll device for updates. Emits per-entity UPDATE events."""
         if not self._is_connected:
+            if time.monotonic() < self._retry_at:
+                return
             _LOG.debug("[%s] Not connected, attempting reconnection", self.log_id)
             try:
                 await self.establish_connection()
                 _LOG.info("[%s] Reconnected successfully during poll", self.log_id)
+                self._retry_delay = _RETRY_MIN
             except Exception as err:
                 _LOG.debug("[%s] Reconnection failed: %s", self.log_id, err)
+                self._retry_at = time.monotonic() + self._retry_delay
+                self._retry_delay = min(self._retry_delay * 2, _RETRY_MAX)
                 return
 
         try:

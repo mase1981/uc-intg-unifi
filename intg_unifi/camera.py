@@ -19,7 +19,7 @@ from ucapi.media_player import (
     Commands as MediaCommands,
     Features as MediaFeatures,
     MediaPlayer,
-    MediaType,
+    MediaContentType,
     States as MediaStates,
 )
 from ucapi.select import (
@@ -102,7 +102,7 @@ class ProtectCameraMediaPlayer(MediaPlayer):
             [MediaFeatures.ON_OFF, MediaFeatures.SELECT_SOURCE],
             {
                 MediaAttributes.STATE: MediaStates.OFF,
-                MediaAttributes.MEDIA_TYPE: MediaType.VIDEO,
+                MediaAttributes.MEDIA_TYPE: MediaContentType.VIDEO,
                 MediaAttributes.SOURCE_LIST: source_list,
                 MediaAttributes.SOURCE: current_source,
                 MediaAttributes.MEDIA_IMAGE_URL: "",
