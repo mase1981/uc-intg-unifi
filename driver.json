@@ -1,6 +1,6 @@
 {
   "driver_id": "unifi",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "min_core_api": "0.22.0",
   "name": {
     "en": "UniFi Network & Protect"
@@ -29,12 +29,12 @@
         "field": {
           "label": {
             "value": {
-              "en": "This integration connects to your UniFi Console (Dream Machine, Cloud Key, or self-hosted controller). Requires a local administrator account (username/password). Cloud/SSO accounts are not supported."
+              "en": "This integration connects to your UniFi Console (Dream Machine, Cloud Key, or self-hosted controller). Use an API key, or a local administrator account (username/password). Cloud/SSO accounts are not supported."
             }
           }
         }
       }
     ]
   },
-  "release_date": "2026-12-01"
+  "release_date": "2026-12-21"
 }

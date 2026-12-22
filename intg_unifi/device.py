@@ -186,6 +186,8 @@ class UniFiDevice(PollingDevice):
         self._auth_headers = {"X-API-KEY": self._device_config.api_key}
 
         sites = await self._api_get("/proxy/network/integration/v1/sites")
+        if sites is None:
+            raise ConnectionError("API key rejected or Integration API unreachable")
         if sites:
             site_list = sites if isinstance(sites, list) else sites.get("data", [])
             if site_list:

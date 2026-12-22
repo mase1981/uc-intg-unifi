@@ -1,4 +1,4 @@
-"""UniFi setup flow - username/password authentication.
+"""UniFi setup flow - API key or username/password authentication.
 
 :copyright: (c) 2026 by Meir Miyara.
 :license: MPL-2.0
@@ -35,6 +35,11 @@ class UniFiSetupFlow(BaseSetupFlow[UniFiConfig]):
                     "field": {"text": {"value": ""}},
                 },
                 {
+                    "id": "api_key",
+                    "label": {"en": "API Key (optional - leave username/password empty if used)"},
+                    "field": {"password": {"value": ""}},
+                },
+                {
                     "id": "username",
                     "label": {"en": "Username (local account only)"},
                     "field": {"text": {"value": ""}},
@@ -65,11 +70,12 @@ class UniFiSetupFlow(BaseSetupFlow[UniFiConfig]):
         if not host:
             raise ValueError("IP address is required")
 
+        api_key = input_values.get("api_key", "").strip()
         username = input_values.get("username", "").strip()
         password = input_values.get("password", "").strip()
 
-        if not username or not password:
-            raise ValueError("Username and Password are required")
+        if not api_key and (not username or not password):
+            raise ValueError("Enter an API Key, or both Username and Password")
 
         verify_ssl = input_values.get("verify_ssl", False)
         if isinstance(verify_ssl, str):
@@ -79,9 +85,9 @@ class UniFiSetupFlow(BaseSetupFlow[UniFiConfig]):
             identifier=f"unifi_{host.replace('.', '_')}",
             name=input_values.get("name", "UniFi").strip() or "UniFi",
             host=host,
-            api_key="",
-            username=username,
-            password=password,
+            api_key=api_key,
+            username="" if api_key else username,
+            password="" if api_key else password,
             verify_ssl=verify_ssl,
         )
 
@@ -89,13 +95,13 @@ class UniFiSetupFlow(BaseSetupFlow[UniFiConfig]):
         device = UniFiDevice(config)
         try:
             async with asyncio.timeout(30):
-                await device.connect()
+                await device.establish_connection()
             _LOG.info("Successfully connected to UniFi Console")
             _LOG.info("Devices: %d, WLANs: %d, Clients: %d",
                      len(device.network_devices), len(device.wlans), len(device.clients))
-            await device.disconnect()
-            _LOG.info("Validation device disconnected")
-            return config
         except Exception as err:
             _LOG.error("Connection test failed: %s", err)
             raise ConnectionError(f"Failed to connect: {err}") from err
+        finally:
+            await device.disconnect()
+        return config

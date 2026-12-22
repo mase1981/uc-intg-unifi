@@ -47,6 +47,8 @@ Control your UniFi Network and Protect devices from your Unfolded Circle Remote 
 
 Use this local account's username and password when configuring the integration.
 
+Alternatively, create an **API Key** in the console (Integrations) and enter it in the API Key field, leaving username and password empty. Some features (device restart, WLAN control) may be limited with an API key.
+
 ---
 
 ## Sensors

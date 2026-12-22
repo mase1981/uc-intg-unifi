@@ -41,7 +41,7 @@ class WANSpeedSensor(Sensor):
             f"{device_config.name} - {wan_label} {direction_label}",
             [],
             {
-                Attributes.STATE: States.ON,
+                Attributes.STATE: States.ON if device.is_connected else States.UNAVAILABLE,
                 Attributes.VALUE: initial_value,
             },
             device_class=DeviceClasses.CUSTOM,
@@ -71,7 +71,9 @@ class WANSpeedSensor(Sensor):
         """Update WAN speed from device stats (called during poll)."""
         value = self._get_current_value()
         self.attributes[Attributes.VALUE] = value
-        self.attributes[Attributes.STATE] = States.ON
+        self.attributes[Attributes.STATE] = (
+            States.ON if self._device.is_connected else States.UNAVAILABLE
+        )
 
 
 class WANStatusSensor(Sensor):
@@ -98,7 +100,7 @@ class WANStatusSensor(Sensor):
             f"{device_config.name} - {wan_label} Status",
             [],
             {
-                Attributes.STATE: States.ON,
+                Attributes.STATE: States.ON if device.is_connected else States.UNAVAILABLE,
                 Attributes.VALUE: initial_value,
             },
             device_class=DeviceClasses.CUSTOM,
@@ -123,7 +125,9 @@ class WANStatusSensor(Sensor):
         """Update WAN status from device stats (called during poll)."""
         value = self._get_current_value()
         self.attributes[Attributes.VALUE] = value
-        self.attributes[Attributes.STATE] = States.ON
+        self.attributes[Attributes.STATE] = (
+            States.ON if self._device.is_connected else States.UNAVAILABLE
+        )
 
 
 class ConnectedClientsSensor(Sensor):
@@ -146,7 +150,7 @@ class ConnectedClientsSensor(Sensor):
             f"{device_config.name} - Connected Clients",
             [],
             {
-                Attributes.STATE: States.ON,
+                Attributes.STATE: States.ON if device.is_connected else States.UNAVAILABLE,
                 Attributes.VALUE: initial_value,
             },
             device_class=DeviceClasses.CUSTOM,
@@ -155,4 +159,6 @@ class ConnectedClientsSensor(Sensor):
     def update_state(self):
         """Update client count from device (called during poll)."""
         self.attributes[Attributes.VALUE] = str(self._device.client_count)
-        self.attributes[Attributes.STATE] = States.ON
+        self.attributes[Attributes.STATE] = (
+            States.ON if self._device.is_connected else States.UNAVAILABLE
+        )
